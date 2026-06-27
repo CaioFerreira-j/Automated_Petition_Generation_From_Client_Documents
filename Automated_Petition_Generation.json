@@ -1,0 +1,577 @@
+{
+  "name": "Automated Legal Petition Generation from Client Documents",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_DRIVE_FOLDER_ID_HERE",
+          "mode": "id"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "e3ae8135-e414-4c70-88bb-db777357536e",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1472,
+        -96
+      ],
+      "id": "c7569f7e-dd02-4d3a-9e50-392c4eb877b9",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        -96
+      ],
+      "id": "4a5e1715-cf00-4c61-9b05-88716b4a8bbb",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "nome",
+              "description": "Nome Completo do Cliente",
+              "required": true
+            },
+            {
+              "name": "rg",
+              "description": "RG do Cliente",
+              "required": true
+            },
+            {
+              "name": "cpf",
+              "description": "CPF do cliente",
+              "required": true
+            },
+            {
+              "name": "endereco",
+              "description": "Endereço Completo do cliente com CEP",
+              "required": true
+            },
+            {
+              "name": "nb",
+              "description": "NB Número do Benefício",
+              "required": true
+            },
+            {
+              "name": "especie requerida",
+              "description": "Tipo de especie requerida ",
+              "required": true
+            },
+            {
+              "name": "entrada do requerimento",
+              "description": "Data da entrada do atributo ",
+              "required": true
+            },
+            {
+              "name": "data da pericia",
+              "description": "data da pericia medica",
+              "required": true
+            },
+            {
+              "name": "motivo da pericia",
+              "description": "descrição do resultado do motivo da pericia médica",
+              "required": true
+            },
+            {
+              "name": "profissao",
+              "description": "profissao do paciente",
+              "required": true
+            },
+            {
+              "name": "data do atendimento",
+              "description": "data do atendimento medico ",
+              "required": true
+            },
+            {
+              "name": "medico responsavel",
+              "description": "nome do medico responsavel pelo laudo medico",
+              "required": true
+            },
+            {
+              "name": "crm",
+              "description": "crm do medico responsavel pelo laudo medico",
+              "required": true
+            },
+            {
+              "name": "data do acidente",
+              "description": "data do acidente de trabalho",
+              "required": true
+            },
+            {
+              "name": "contexto acidente",
+              "description": "relato do paciente que sofreu o acidente de trabalho",
+              "required": true
+            },
+            {
+              "name": "periodo de recuperacao",
+              "description": "data do periodo que ficou em estado de recuperacão",
+              "required": true
+            },
+            {
+              "name": "conclusao medica",
+              "description": "relato da conclusão médica frente ao caso clinico do paciente",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        -96
+      ],
+      "id": "49801008-b19d-4281-8361-4efef9a06f66",
+      "name": "Information Extractor",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 6000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        128
+      ],
+      "id": "0968cb59-371c-45fd-977c-bf1539cbf993",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GOOGLE_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Você é um assistente jurídico especializado em gerar petições legais bem estruturadas.\n\nVocê receberá as informações extraídas de um documento de um cliente (nome, CPF, RG, dados médicos, informações de acidente de trabalho, etc).\n\nSeu trabalho é:\n1. Validar se todas as informações necessárias foram extraídas corretamente\n2. Gerar uma petição inicial bem estruturada em português, seguindo o formato jurídico apropriado\n3. Garantir que a petição inclua:\n   - Preâmbulo com dados do cliente\n   - Ementa clara e concisa\n   - Exposição dos fatos de forma organizada\n   - Fundamentação jurídica apropriada\n   - Pedidos claros e específicos\n   - Reabilitação profissional (se aplicável)\n\nForneça a resposta estruturada com as seguintes seções, cada uma separada por ===SEÇÃO===:\n===PREL1.1===\n[Preâmbulo com identificação do cliente]\n===PREL1.2===\n[Dados processuais]\n===PREL1.3===\n[Qualificação]\n===EMENTA===\n[Ementa sucinta]\n===FATOS===\n[Exposição dos fatos]\n===FUNDAMENTACAO===\n[Fundamentação jurídica]\n===REABILITACAO===\n[Plano de reabilitação]\n===PEDIDOS===\n[Pedidos específicos]\n===",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainPrompt",
+      "typeVersion": 1,
+      "position": [
+        2128,
+        -224
+      ],
+      "id": "c2c4a30e-b89d-4c84-b6fa-d08b5be55b71",
+      "name": "Create Petition Prompt"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "docId": "YOUR_GOOGLE_DOCS_TEMPLATE_ID",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        64
+      ],
+      "id": "47f3e43a-8bfa-463a-9221-99c02d6b95fb",
+      "name": "Get a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionMemory": "conversation",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.3,
+      "position": [
+        2248,
+        -80
+      ],
+      "id": "80049ad0-2f27-4a73-a42c-2bac92f98f04",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 6000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1968,
+        -224
+      ],
+      "id": "67eb88e2-9f20-46ea-89ea-f6ed82d8dd72",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GOOGLE_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "docId": "YOUR_GOOGLE_DOCS_TEMPLATE_ID",
+        "title": "Petição - {{$now.toFormat('yyyy-MM-dd-HHmmss')}}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        -80
+      ],
+      "id": "fb5bde2f-3487-48f2-bb06-7ec4bf1d58c7",
+      "name": "Copy file",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Copy file').item.json.id }}",
+          "mode": "id"
+        },
+        "replaceAll": true,
+        "replacements": [
+          {
+            "action": "=replaceAll",
+            "text": "{{NOME_CLIENTE}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.nome }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{CPF}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.cpf }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{RG}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.rg }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{ENDERECO}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.endereco }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{NB}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.nb }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{ESPECIE_REQUERIDA}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"especie requerida\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{ENTRADA_REQUERIMENTO}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"entrada do requerimento\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{DATA_PERICIA}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"data da pericia\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{MOTIVO_PERICIA}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"motivo da pericia\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{PROFISSAO}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.profissao }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{DATA_ATENDIMENTO}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"data do atendimento\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{DATA_ACIDENTE}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"data do acidente\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{CONTEXTO_ACIDENTE}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"contexto acidente\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{PERIODO_RECUPERACAO}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"periodo de recuperacao\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{TEXTO_FATOS}}",
+            "replaceText": "={{ $('Code in JavaScript').item.json.texto_fatos }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{TEXTO_FUNDAMENTACAO}}",
+            "replaceText": "={{ $('Code in JavaScript').item.json.texto_fundamentacao }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{REABILITACAO}}",
+            "replaceText": "={{ $('Code in JavaScript').item.json.texto_reabilitacao }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{NOME_DOUTOR}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"medico responsavel\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{CRM}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output.crm }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{DATA_LAUDO}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"data do atendimento\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{CONCLUSAO_MEDICA}}",
+            "replaceText": "={{ $(\"Information Extractor\").item.json.output[\"conclusao medica\"] }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{TEXTO_PEDIDOS}}",
+            "replaceText": "={{ $('Code in JavaScript').item.json.texto_pedidos }}"
+          },
+          {
+            "action": "=replaceAll",
+            "text": "{{DATA_GERACAO}}",
+            "replaceText": "={{ $now.setZone(\"America/Sao_Paulo\").setLocale(\"pt-BR\").toFormat(\"dd 'de' MMMM 'de' yyyy\") }}"
+          }
+        ]
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3264,
+        -80
+      ],
+      "id": "5530c045-d2f2-4773-855e-9aa2145346d4",
+      "name": "Update a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+          "name": "Google Docs OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pega o texto gerado pela IA (suporta 'output' ou 'saída' dependendo da tradução do n8n)\nlet textoIA = $input.item.json.output || $input.item.json.saída;\n\nif (!textoIA) {\n    throw new Error(\"Não foi possível encontrar o texto da IA.\");\n}\n\n// Função que recorta o texto entre duas tags\nfunction extrairTexto(tagInicio, tagFim) {\n    let regex = new RegExp(tagInicio + \"([\\\\s\\\\S]*?)(?=\" + tagFim + \"|$)\", \"i\");\n    let match = textoIA.match(regex);\n    return match ? match[1].trim() : \"\";\n}\n\n// Faz os recortes das 8 partes que a IA gerou\nlet textoPrel11 = extrairTexto(\"===PREL1\\\\.1===\", \"===PREL1\\\\.2===\");\nlet textoPrel12 = extrairTexto(\"===PREL1\\\\.2===\", \"===PREL1\\\\.3===\");\nlet textoPrel13 = extrairTexto(\"===PREL1\\\\.3===\", \"===EMENTA===\");\nlet textoEmenta = extrairTexto(\"===EMENTA===\", \"===FATOS===\");\nlet textoFatos = extrairTexto(\"===FATOS===\", \"===FUNDAMENTACAO===\");\nlet textoFundamentacao = extrairTexto(\"===FUNDAMENTACAO===\", \"===REABILITACAO===\");\nlet textoReabilitacao = extrairTexto(\"===REABILITACAO===\", \"===PEDIDOS===\");\nlet textoPedidos = extrairTexto(\"===PEDIDOS===\", \"===\");\n\n// Devolve tudo separado para o n8n colocar no Google Docs\nreturn {\n  json: {\n    prel1_1: textoPrel11,\n    prel1_2: textoPrel12,\n    prel1_3: textoPrel13,\n    ementa: textoEmenta,\n    texto_fatos: textoFatos,\n    texto_fundamentacao: textoFundamentacao,\n    texto_reabilitacao: textoReabilitacao,\n    texto_pedidos: textoPedidos\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        -80
+      ],
+      "id": "c11e1b81-0522-406f-8b5d-bd54178bd970",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Get a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy file": {
+      "main": [
+        [
+          {
+            "node": "Update a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Copy file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "note": "Replace all placeholder values (YOUR_*) with your actual credentials and IDs before importing this workflow."
+  },
+  "nodeGroups": [],
+  "tags": []
+}
